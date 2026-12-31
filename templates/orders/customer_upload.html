@@ -1,0 +1,314 @@
+{% extends "base.html" %}{% load static %}{% block title %}Upload documents · {{ shop.name }}{% endblock %}{% block content %}
+<div id="uploadPageRoot">
+<section class="customer-hero">
+  <div class="customer-hero-badge">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+    <span>DOCUMENT PRINTING</span>
+  </div>
+  <h1>{{ shop.name }}</h1>
+  <p class="customer-hero-sub">
+    <span class="hero-id-pill">Shop ID: {{ shop.shop_code }}</span>
+    <span>Upload your files, adjust or merge images, and get an instant print invoice.</span>
+  </p>
+</section>
+
+<details class="panel rate-card-panel trending-card rate-dropdown">
+  <summary class="rate-dropdown-toggle">
+    <div class="rate-toggle-left">
+      <span class="rate-toggle-icon">₹</span>
+      <div>
+        <div class="eyebrow">TRANSPARENT RATES</div>
+        <h2>View Price List</h2>
+      </div>
+    </div>
+    <div class="rate-toggle-right">
+      <span class="rate-shop-tag">Tap to view</span>
+      <span class="rate-chevron" aria-hidden="true">▾</span>
+    </div>
+  </summary>
+  <div class="rate-dropdown-body">
+    <div class="rate-table-wrap">
+      <table class="rate-table">
+        <thead>
+          <tr>
+            <th>Configuration</th>
+            <th>Single-sided</th>
+            <th>Double-sided</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>A4 Black &amp; white</td><td>₹{{ shop.price_a4_bw_single }}</td><td>₹{{ shop.price_a4_bw_double }}</td></tr>
+          <tr><td>A4 Colour</td><td>₹{{ shop.price_a4_color_single }}</td><td>₹{{ shop.price_a4_color_double }}</td></tr>
+          <tr><td>A5 Black &amp; white</td><td>₹{{ shop.price_a5_bw_single }}</td><td>₹{{ shop.price_a5_bw_double }}</td></tr>
+          <tr><td>A5 Colour</td><td>₹{{ shop.price_a5_color_single }}</td><td>₹{{ shop.price_a5_color_double }}</td></tr>
+          <tr><td>A3 Printing</td><td colspan="2">₹{{ shop.price_a3_printing }} / sheet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rate-addons">
+      <span><b>Scanning:</b> ₹{{ shop.price_scanning }} / page</span>
+      <span><b>Lamination:</b> ₹{{ shop.price_lamination }} / copy</span>
+      <span><b>Binding:</b> ₹{{ shop.price_binding }} / copy</span>
+    </div>
+  </div>
+</details>
+
+<form method="post" enctype="multipart/form-data" class="panel upload-form trending-card" id="uploadForm" data-pdf-url="{% url 'convert_images_to_pdf' shop.shop_code %}" data-merge-url="{% url 'merge_two_images' shop.shop_code %}">{% csrf_token %}
+{% if form.errors %}<div class="error-box">{{ form.errors }}</div>{% endif %}
+<div class="step-heading"><span class="step-num">1</span><div><h2>Upload documents</h2><p class="muted small">PDF, JPG, PNG, WEBP, DOCX, XLSX, PPTX, TXT · Max 15 MB each · Up to 15 files. For Aadhaar/ID front &amp; back, tick 2 images to merge onto 1 sheet.</p></div></div>
+<label class="upload-zone" id="uploadZone"><input id="fileInput" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.txt"><span class="upload-icon">↑</span><b>Choose files</b><span class="muted small">or drag &amp; drop here · add more anytime</span></label>
+<div id="fileLimitNotice" class="error-box hidden" role="alert"></div>
+<div id="fileSuccessNotice" class="notice hidden" role="status"></div>
+<div id="fileListHeader" class="upload-list-header hidden"></div>
+<div id="pdfToolbar" class="pdf-toolbar hidden">
+  <label class="select-all-label">
+    <input type="checkbox" id="selectAllImages">
+    <span>Select all images</span>
+  </label>
+  <span id="pdfSelectionInfo" class="pdf-selection-info"></span>
+  <div class="toolbar-btn-group">
+    <button type="button" class="btn accent small-btn" id="mergeTwoBtn" disabled title="Select exactly 2 images (front &amp; back) to merge onto 1 single A4 sheet">Merge 2 → 1 Sheet (Up &amp; Down)</button>
+    <button type="button" class="btn primary small-btn" id="convertToPdfBtn" disabled>Convert to PDF</button>
+  </div>
+</div>
+<div id="upDownPreviewPanel" class="updown-preview-panel hidden">
+  <div class="updown-preview-info">
+    <div class="eyebrow">1 SHEET PREVIEW · FRONT &amp; BACK</div>
+    <h3>Both images on 1 single A4 paper</h3>
+    <p class="muted small">Check the order below. Top image is the front side; bottom image is the back side. Merge them as a 1-page PDF or 1-page JPG image so you only pay for 1 sheet.</p>
+    <div class="updown-actions">
+      <button type="button" class="btn ghost small-btn" id="swapUpDownBtn">↕ Swap Top / Bottom</button>
+      <button type="button" class="btn accent small-btn" id="mergeTwoPdfBtn">Merge as 1-page PDF</button>
+      <button type="button" class="btn ghost small-btn" id="mergeTwoJpgBtn">Merge as 1-page JPG</button>
+    </div>
+  </div>
+  <div class="a4-mini-sheet" aria-label="Single A4 sheet preview with front on top and back on bottom">
+    <div class="a4-slot">
+      <span class="a4-slot-label">TOP (Front)</span>
+      <img id="upDownTopImg" alt="Top front preview">
+    </div>
+    <div class="a4-slot">
+      <span class="a4-slot-label">BOTTOM (Back)</span>
+      <img id="upDownBottomImg" alt="Bottom back preview">
+    </div>
+  </div>
+</div>
+<div id="fileList" class="upload-file-list" aria-live="polite"></div>
+
+<div class="step-heading"><span class="step-num">2</span><div><h2>Printing options</h2><p class="muted small">Choose paper size, colour, sides, and extra finishing.</p></div></div>
+<div class="form-grid">
+  <div><label>Paper size</label>{{ form.paper_size }}</div>
+  <div><label>Print type</label>{{ form.print_type }}</div>
+  <div><label>Print sides</label>{{ form.sides }}</div>
+  <div><label>Number of copies</label>{{ form.copies }}</div>
+</div>
+<p id="a3RateNote" class="muted small hidden">A3 uses the flat A3 printing price of ₹{{ shop.price_a3_printing }} per sheet.</p>
+
+<div class="addon-section">
+  <div class="addon-title">Extra services (optional)</div>
+  <div class="addon-grid">
+    <label class="addon-card">
+      {{ form.scanning }}
+      <div><b>Scanning</b><span class="muted small">₹{{ shop.price_scanning }} / page</span></div>
+    </label>
+    <label class="addon-card">
+      {{ form.lamination }}
+      <div><b>Lamination</b><span class="muted small">₹{{ shop.price_lamination }} / copy</span></div>
+    </label>
+    <label class="addon-card">
+      {{ form.binding }}
+      <div><b>Binding</b><span class="muted small">₹{{ shop.price_binding }} / copy</span></div>
+    </label>
+  </div>
+</div>
+
+<div class="step-heading"><span class="step-num">3</span><div><h2>Customer details</h2><p class="muted small">Used for your 4-digit collection code and bill.</p></div></div>
+<div class="form-grid">
+  <div><label>Name</label>{{ form.customer_name }}</div>
+  <div><label>Mobile number</label>{{ form.customer_phone }}</div>
+  <div><label>Payment preference</label>{{ form.payment_method }}</div>
+  <div><label>Instructions (optional)</label>{{ form.notes }}</div>
+</div>
+
+<div class="estimate-box" id="estimateBox">
+  <div class="estimate-head">
+    <b>Order Summary &amp; Estimated Invoice</b>
+    <span id="estimateTotal" class="estimate-total">₹0.00</span>
+  </div>
+  <div class="estimate-lines" id="estimateLines">
+    <div class="muted small">Upload files to see your price breakdown.</div>
+  </div>
+  <p id="estimateFootnote" class="muted small hidden"></p>
+</div>
+
+{% if shop.upi_id %}<div class="upi-note"><b>UPI available:</b> {{ shop.upi_name|default:shop.name }} · {{ shop.upi_id }}. Final amount will be confirmed by the shop owner.</div>{% endif %}
+<button class="btn primary full submit-btn submit-hero-btn" id="submitOrderBtn" type="submit">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+  <span id="submitBtnText">Submit Print Request</span>
+</button>
+<p class="muted small center">Your 4-digit collection code and invoice will appear after printing.</p></form>
+</div>
+
+<div id="submittedViewHost" class="hidden"></div>
+
+<!-- Printer Submit Animation Overlay (~5.5s) -->
+<div id="printAnimModal" class="print-anim-modal hidden" role="dialog" aria-modal="true" aria-labelledby="printAnimStatus">
+  <div class="print-anim-card">
+    <div class="print-anim-wave">
+      <div class="print-anim-brand">
+        <img class="brand-logo" src="{% static 'logo/Modern Printer Orbit Icon.png' %}" alt="Scribnex">
+        <span>Scribnex</span>
+      </div>
+    </div>
+
+    <div class="printer-stage">
+      <!-- White paper sheet entering top tray (Stage 1: 1.2s) -->
+      <div class="paper-in-wrap">
+        <div class="paper-sheet-in">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="paper-in-arrow">↓</div>
+      </div>
+
+      <!-- Motion bursts during printing (Stage 2: 2.0s) -->
+      <div class="printer-sparks left" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </div>
+      <div class="printer-sparks right" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </div>
+
+      <!-- Illustrated Scribnex Printer -->
+      <div class="printer-machine">
+        <div class="printer-top-tray"></div>
+        <div class="printer-body">
+          <div class="printer-logo-plate">Scribnex</div>
+          <div class="printer-led"></div>
+          <div class="printer-slot-glow"></div>
+          <div class="printer-output-slot"></div>
+        </div>
+        <div class="printer-base"></div>
+      </div>
+
+      <!-- Printed Invoice coming out (Stage 3: 1.5s -> Stage 4: 0.8s expand) -->
+      <div class="invoice-out-mask">
+        <div class="invoice-sheet-out" id="animInvoiceSheet">
+          <div class="invoice-sheet-title">INVOICE</div>
+          <div class="invoice-sheet-meta" id="animInvoiceMeta">Preparing bill...</div>
+          <div class="invoice-sheet-lines">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="invoice-sheet-total" id="animInvoiceTotal"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="print-anim-status" id="printAnimStatus">Preparing Your Print Order...</div>
+    <div class="print-anim-sub" id="printAnimSub">Sending documents to {{ shop.name }}</div>
+
+    <div class="print-progress-track">
+      <div class="print-progress-fill" id="printProgressFill"></div>
+    </div>
+
+    <div class="print-step-dots" aria-hidden="true">
+      <span data-step="1" class="active">1. Paper In</span>
+      <span data-step="2">2. Printing</span>
+      <span data-step="3">3. Invoice</span>
+      <span data-step="4">4. Ready</span>
+    </div>
+  </div>
+</div>
+
+{{ shop_pricing|json_script:"shopPricingData" }}
+
+<div id="cropModal" class="crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+  <div class="crop-dialog">
+    <div class="crop-header">
+      <div>
+        <div class="eyebrow">IMAGE EDITOR</div>
+        <h3 id="cropModalTitle">Crop &amp; edit image</h3>
+      </div>
+      <button type="button" class="crop-close" id="cropCloseBtn" aria-label="Close editor">×</button>
+    </div>
+
+    <div class="crop-workspace">
+      <div class="crop-stage" id="cropStage">
+        <canvas id="cropCanvas"></canvas>
+        <div class="crop-box" id="cropBox">
+          <span class="crop-grid-h"></span>
+          <span class="crop-grid-v"></span>
+          <span class="crop-handle nw" data-handle="nw"></span>
+          <span class="crop-handle n" data-handle="n"></span>
+          <span class="crop-handle ne" data-handle="ne"></span>
+          <span class="crop-handle e" data-handle="e"></span>
+          <span class="crop-handle se" data-handle="se"></span>
+          <span class="crop-handle s" data-handle="s"></span>
+          <span class="crop-handle sw" data-handle="sw"></span>
+          <span class="crop-handle w" data-handle="w"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="crop-meta" id="cropMeta">0 × 0 px</div>
+
+    <div class="crop-controls">
+      <div class="crop-control-group">
+        <span class="crop-group-label">Ratio</span>
+        <div class="crop-btn-row" id="aspectButtons">
+          <button type="button" class="chip active" data-ratio="free">Free</button>
+          <button type="button" class="chip" data-ratio="0.7071">A4</button>
+          <button type="button" class="chip" data-ratio="0.7778">Passport</button>
+          <button type="button" class="chip" data-ratio="1.585">ID Card</button>
+          <button type="button" class="chip" data-ratio="1">1:1</button>
+          <button type="button" class="chip" data-ratio="1.3333">4:3</button>
+        </div>
+      </div>
+
+      <div class="crop-control-group">
+        <span class="crop-group-label">Transform</span>
+        <div class="crop-btn-row">
+          <button type="button" class="chip" id="rotateLeftBtn">↺ 90°</button>
+          <button type="button" class="chip" id="rotateRightBtn">↻ 90°</button>
+          <button type="button" class="chip" id="flipHBtn">Flip H</button>
+          <button type="button" class="chip" id="flipVBtn">Flip V</button>
+        </div>
+      </div>
+
+      <div class="crop-control-group">
+        <span class="crop-group-label">Tone</span>
+        <div class="crop-btn-row" id="filterButtons">
+          <button type="button" class="chip active" data-filter="none">Original</button>
+          <button type="button" class="chip" data-filter="bw">B&amp;W</button>
+          <button type="button" class="chip" data-filter="contrast">Crisp doc</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="crop-footer">
+      <button type="button" class="btn ghost" id="cropResetBtn">Reset</button>
+      <div class="crop-footer-actions">
+        <button type="button" class="btn ghost" id="cropCancelBtn">Cancel</button>
+        <button type="button" class="btn primary" id="cropApplyBtn">Apply crop</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="sheetPreviewModal" class="crop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="sheetPreviewTitle">
+  <div class="crop-dialog sheet-preview-dialog">
+    <div class="crop-header">
+      <div>
+        <div class="eyebrow">MERGED 1-PAGE SHEET</div>
+        <h3 id="sheetPreviewTitle">Front &amp; Back preview</h3>
+      </div>
+      <button type="button" class="crop-close" id="sheetPreviewCloseBtn" aria-label="Close preview">×</button>
+    </div>
+    <div class="sheet-preview-body">
+      <img id="sheetPreviewImg" alt="Merged single A4 page preview">
+    </div>
+    <div class="crop-footer">
+      <span class="muted small">Both images stacked vertically on 1 single A4 sheet</span>
+      <button type="button" class="btn primary" id="sheetPreviewDoneBtn">Done</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "orders/owner_base.html" %}{% block title %}Shop settings · Scribnex{% endblock %}{% block topbar_title %}Shop Settings &amp; Pricing{% endblock %}{% block content %}
+<div class="page-head"><div><div class="eyebrow">SHOP PROFILE &amp; PRICING</div><h1>Shop settings</h1><p class="muted">Update your shop details and per-copy printing prices shown to customers.</p></div><a class="btn ghost" href="{% url 'dashboard' %}">Back to dashboard</a></div>
+<form method="post" class="panel settings-form wide-settings">{% csrf_token %}
+  <h2>Shop details</h2>
+  <div class="form-grid">
+    <div><label>Shop name</label><input name="name" value="{{ shop.name }}" required></div>
+    <div><label>Shop phone</label><input name="phone" value="{{ shop.phone }}" placeholder="10-digit mobile number"></div>
+    <div><label>UPI ID</label><input name="upi_id" value="{{ shop.upi_id }}" placeholder="example@upi"></div>
+    <div><label>UPI display name</label><input name="upi_name" value="{{ shop.upi_name }}" placeholder="Name shown in UPI apps"></div>
+    <div><label>QR name</label><input name="qr_name" value="{{ shop.qr_name }}" placeholder="Label shown with your QR code"></div>
+  </div>
+
+  <h2 class="settings-section-title">Printing &amp; service prices (₹)</h2>
+  <p class="muted small">These prices are shown directly to customers and used automatically to calculate order invoices.</p>
+
+  <div class="price-group-grid">
+    <div class="price-group">
+      <h3>A4 printing (per sheet)</h3>
+      <label>A4 B&amp;W single (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a4_bw_single" value="{{ shop.price_a4_bw_single }}" required>
+      <label>A4 B&amp;W double (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a4_bw_double" value="{{ shop.price_a4_bw_double }}" required>
+      <label>A4 colour single (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a4_color_single" value="{{ shop.price_a4_color_single }}" required>
+      <label>A4 colour double (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a4_color_double" value="{{ shop.price_a4_color_double }}" required>
+    </div>
+
+    <div class="price-group">
+      <h3>A5 printing (per sheet)</h3>
+      <label>A5 B&amp;W single (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a5_bw_single" value="{{ shop.price_a5_bw_single }}" required>
+      <label>A5 B&amp;W double (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a5_bw_double" value="{{ shop.price_a5_bw_double }}" required>
+      <label>A5 colour single (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a5_color_single" value="{{ shop.price_a5_color_single }}" required>
+      <label>A5 colour double (₹)</label>
+      <input type="number" step="0.01" min="0" name="price_a5_color_double" value="{{ shop.price_a5_color_double }}" required>
+    </div>
+
+    <div class="price-group">
+      <h3>A3 &amp; extra services</h3>
+      <label>A3 printing (₹ / sheet)</label>
+      <input type="number" step="0.01" min="0" name="price_a3_printing" value="{{ shop.price_a3_printing }}" required>
+      <label>Scanning (₹ / page)</label>
+      <input type="number" step="0.01" min="0" name="price_scanning" value="{{ shop.price_scanning }}" required>
+      <label>Lamination (₹ / copy)</label>
+      <input type="number" step="0.01" min="0" name="price_lamination" value="{{ shop.price_lamination }}" required>
+      <label>Binding (₹ / copy)</label>
+      <input type="number" step="0.01" min="0" name="price_binding" value="{{ shop.price_binding }}" required>
+    </div>
+  </div>
+
+  <button class="btn primary full-mobile" type="submit">Save settings &amp; prices</button>
+</form>{% endblock %}

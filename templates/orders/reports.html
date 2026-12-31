@@ -1,0 +1,164 @@
+{% extends "orders/owner_base.html" %}
+{% block title %}Reports &amp; History · {{ shop.name }}{% endblock %}
+{% block topbar_title %}Sales Reports &amp; History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">HISTORY &amp; REPORTS</div>
+    <h1>Order history &amp; reports</h1>
+    <p class="muted">Analyze daily sales, copies printed, and complete historical order records.</p>
+  </div>
+  <div class="actions no-print">
+    <button type="button" class="btn primary" onclick="window.print()">Print report</button>
+  </div>
+</div>
+
+<form method="get" action="{% url 'reports' %}" class="panel filter-bar no-print">
+  <div class="filter-field filter-grow">
+    <label for="reportSearch">Search (Order ID, Name, Phone)</label>
+    <input id="reportSearch" type="search" name="q" value="{{ filters.q }}" placeholder="Search history...">
+  </div>
+  <div class="filter-field">
+    <label for="reportFrom">From date</label>
+    <input id="reportFrom" type="date" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="filter-field">
+    <label for="reportTo">To date</label>
+    <input id="reportTo" type="date" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="filter-field">
+    <label for="reportStatus">Status</label>
+    <select id="reportStatus" name="status">
+      <option value="">All statuses</option>
+      {% for value,label in status_choices %}
+      <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn primary">Filter</button>
+    <a class="btn ghost" href="{% url 'reports' %}">Reset</a>
+  </div>
+  <div class="quick-date-row">
+    <span class="muted small">Range:</span>
+    <a class="quick-chip" href="{% url 'reports' %}?date_from={{ today_str }}&date_to={{ today_str }}">Today</a>
+    <a class="quick-chip" href="{% url 'reports' %}?date_from={{ week_start_str }}&date_to={{ today_str }}">Last 7 days</a>
+    <a class="quick-chip" href="{% url 'reports' %}?date_from={{ month_start_str }}&date_to={{ today_str }}">Last 30 days</a>
+    <a class="quick-chip" href="{% url 'reports' %}">All time</a>
+  </div>
+</form>
+
+<section class="kpi-grid">
+  <div class="kpi-card kpi-indigo anim-rise" style="--delay:0ms">
+    <div class="kpi-icon">#</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Orders in Period</span>
+      <b class="kpi-value js-countup" data-decimals="0" data-target="{{ total_orders }}">{{ total_orders }}</b>
+    </div>
+  </div>
+  <div class="kpi-card kpi-blue anim-rise" style="--delay:60ms">
+    <div class="kpi-icon">₹</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Total Revenue</span>
+      <b class="kpi-value js-countup" data-prefix="₹" data-decimals="2" data-target="{{ total_amount }}">₹{{ total_amount }}</b>
+    </div>
+  </div>
+  <div class="kpi-card kpi-amber anim-rise" style="--delay:120ms">
+    <div class="kpi-icon">⧉</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Total Copies</span>
+      <b class="kpi-value js-countup" data-decimals="0" data-target="{{ total_copies }}">{{ total_copies }}</b>
+    </div>
+  </div>
+  <div class="kpi-card kpi-teal anim-rise" style="--delay:180ms">
+    <div class="kpi-icon">✓</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Completed Orders</span>
+      <b class="kpi-value js-countup" data-decimals="0" data-target="{{ completed_orders }}">{{ completed_orders }}</b>
+    </div>
+  </div>
+</section>
+
+<div class="section-head">
+  <h2>Daily summary breakdown</h2>
+</div>
+<div class="panel table-panel js-ajax-table-panel" id="dailySummaryPanel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Orders</th>
+          <th>Completed</th>
+          <th>Copies</th>
+          <th>Revenue</th>
+          <th class="bar-col">Visual</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in daily_rows %}
+        <tr>
+          <td><b>{{ row.day|date:"d M Y" }}</b></td>
+          <td>{{ row.orders_count }}</td>
+          <td>{{ row.completed_count }}</td>
+          <td>{{ row.copies_count|default:0 }}</td>
+          <td><b class="money-text">₹{{ row.amount_display }}</b></td>
+          <td class="bar-col">
+            <div class="inline-bar-track"><div class="inline-bar-fill" style="--pct:{{ row.bar_pct }}%"></div></div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">No sales data found for the selected range.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "orders/partials/pagination.html" with page_obj=daily_pg.page_obj page_range=daily_pg.page_range base_query=daily_pg.base_query page_param=daily_pg.page_param size_param=daily_pg.size_param per_page=daily_pg.per_page per_page_options=daily_pg.per_page_options preserve_params=daily_pg.preserve_params %}
+</div>
+
+<div class="section-head">
+  <h2>Complete order history</h2>
+  <span class="muted small">{{ total_orders }} record{{ total_orders|pluralize }}</span>
+</div>
+<div class="panel table-panel js-ajax-table-panel" id="orderHistoryPanel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Date &amp; Time</th>
+          <th>Customer</th>
+          <th>Phone</th>
+          <th>Format</th>
+          <th>Pages / Sh</th>
+          <th>Copies</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th>Amount</th>
+          <th class="no-print">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td><span class="order-code">#{{ order.order_code }}</span></td>
+          <td class="small">{{ order.created_at|date:"d M Y, h:i A" }}</td>
+          <td><b>{{ order.customer_name }}</b></td>
+          <td class="small">{{ order.customer_phone }}</td>
+          <td class="small">{{ order.paper_size }} · {% if order.paper_size == "A3" %}A3{% else %}{{ order.get_print_type_display }}{% endif %} · {{ order.get_sides_display }}</td>
+          <td class="small">{{ order.total_pages }} / {{ order.sheets_count }}</td>
+          <td>{{ order.copies }}</td>
+          <td class="small">{{ order.get_payment_method_display }}</td>
+          <td><span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+          <td><b class="money-text">₹{{ order.total_amount }}</b></td>
+          <td class="no-print"><a class="btn ghost tiny-btn" href="{% url 'order_invoice' order.id %}">Invoice</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="empty-cell">No historical orders match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "orders/partials/pagination.html" with page_obj=orders_pg.page_obj page_range=orders_pg.page_range base_query=orders_pg.base_query page_param=orders_pg.page_param size_param=orders_pg.size_param per_page=orders_pg.per_page per_page_options=orders_pg.per_page_options preserve_params=orders_pg.preserve_params %}
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Invoice #{{ order.order_code }} · {{ shop.name }}{% endblock %}{% block content %}
+{% include "orders/partials/submitted_invoice.html" %}
+{% endblock %}

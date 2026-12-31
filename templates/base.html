@@ -1,0 +1,6 @@
+{% load static %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Scribnex{% endblock %}</title><link rel="icon" type="image/png" href="{% static 'logo/Modern Printer Orbit Icon.png' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}?v=18"></head>
+<body><header class="topbar"><a class="brand" href="/"><img class="brand-logo" src="{% static 'logo/Modern Printer Orbit Icon.png' %}" alt="Scribnex"><span>Scrib<span>nex</span></span></a><span class="tagline">Smart print ordering</span></header>
+<main class="container">{% if messages %}{% for message in messages %}<div class="notice">{{ message }}</div>{% endfor %}{% endif %}{% block content %}{% endblock %}</main>
+<footer>Scribnex · Simple, secure document ordering</footer><script src="{% static 'js/app.js' %}?v=18"></script></body></html>

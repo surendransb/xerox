@@ -1,0 +1,25 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+
+# Python & Virtual Environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Databases & Uploaded Customer Files
+*.sqlite3
+db.sqlite3
+xerox/media/
+media/
+staticfiles/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

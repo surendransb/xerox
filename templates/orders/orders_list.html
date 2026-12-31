@@ -1,0 +1,238 @@
+{% extends "orders/owner_base.html" %}
+{% block title %}Order Details · {{ shop.name }}{% endblock %}
+{% block topbar_title %}Order Details{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">ORDER MANAGEMENT</div>
+    <h1>Order details</h1>
+    <p class="muted">Search by Order ID, name, or phone number, filter by date &amp; status, manage files, merge images, and update order status.</p>
+  </div>
+  <div class="actions">
+    <span class="summary-pill">{{ total_filtered_count }} order{{ total_filtered_count|pluralize }} · ₹{{ total_filtered_amount }}</span>
+  </div>
+</div>
+
+<form method="get" action="{% url 'orders_list' %}" class="panel filter-bar">
+  <div class="filter-field filter-grow">
+    <label for="orderSearchInput">Search (Order ID, Name, Phone)</label>
+    <input id="orderSearchInput" type="search" name="q" value="{{ filters.q }}" placeholder="e.g. 4321, Karthik, 9876543210">
+  </div>
+  <div class="filter-field">
+    <label for="dateFromInput">From date</label>
+    <input id="dateFromInput" type="date" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="filter-field">
+    <label for="dateToInput">To date</label>
+    <input id="dateToInput" type="date" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="filter-field">
+    <label for="statusSelect">Status</label>
+    <select id="statusSelect" name="status">
+      <option value="">All statuses</option>
+      {% for value,label in status_choices %}
+      <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn primary">Apply filter</button>
+    <a class="btn ghost" href="{% url 'orders_list' %}">Clear</a>
+  </div>
+  <div class="quick-date-row">
+    <span class="muted small">Quick filter:</span>
+    <a class="quick-chip" href="{% url 'orders_list' %}?date_from={{ today_str }}&date_to={{ today_str }}{% if filters.status %}&status={{ filters.status }}{% endif %}">Today</a>
+    <a class="quick-chip" href="{% url 'orders_list' %}?date_from={{ week_start_str }}&date_to={{ today_str }}{% if filters.status %}&status={{ filters.status }}{% endif %}">Last 7 days</a>
+    <a class="quick-chip" href="{% url 'orders_list' %}?status=NEW">New only</a>
+    <a class="quick-chip" href="{% url 'orders_list' %}?status=READY">Ready</a>
+  </div>
+</form>
+
+<div class="panel table-panel js-ajax-table-panel" id="ordersListPanel">
+  <div class="table-wrap">
+    <table class="data-table orders-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Date &amp; Time</th>
+          <th>Customer</th>
+          <th>Print Details</th>
+          <th>Files</th>
+          <th>Amount</th>
+          <th>Status &amp; Update</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr class="order-main-row">
+          <td>
+            <span class="order-code">#{{ order.order_code }}</span>
+            <div class="muted small">{{ order.get_payment_method_display }}</div>
+          </td>
+          <td class="small">{{ order.created_at|date:"d M Y" }}<div class="muted">{{ order.created_at|date:"h:i A" }}</div></td>
+          <td>
+            <b>{{ order.customer_name }}</b>
+            <div class="muted small">{{ order.customer_phone }}</div>
+          </td>
+          <td class="small">
+            <b>{{ order.paper_size }}</b> · {% if order.paper_size == "A3" %}A3 Printing{% else %}{{ order.get_print_type_display }}{% endif %}
+            <div class="muted">{{ order.get_sides_display }} · {{ order.copies }} cop{{ order.copies|pluralize:"y,ies" }}</div>
+            {% if order.scanning or order.lamination or order.binding %}
+            <div class="table-addon-row">
+              {% if order.scanning %}<span class="addon-pill">Scan</span>{% endif %}
+              {% if order.lamination %}<span class="addon-pill">Lam</span>{% endif %}
+              {% if order.binding %}<span class="addon-pill">Bind</span>{% endif %}
+            </div>
+            {% endif %}
+          </td>
+          <td class="small">
+            <b>{{ order.files.all|length }}</b> file{{ order.files.all|length|pluralize }}
+            {% if order.image_count %}<div class="muted">{{ order.image_count }} img</div>{% endif %}
+          </td>
+          <td>
+            <b class="money-badge">₹{{ order.total_amount }}</b>
+            <div class="muted small">{{ order.total_pages }} pg / {{ order.sheets_count }} sh</div>
+          </td>
+          <td>
+            <span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span>
+            <form class="inline-status-form" method="post" action="{% url 'update_status' order.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <select name="status" aria-label="Status for order {{ order.order_code }}">
+                {% for value,label in order.STATUS_CHOICES %}
+                <option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn primary tiny-btn" type="submit">Save</button>
+            </form>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn ghost tiny-btn js-toggle-order-details" data-target="order-detail-{{ order.id }}" aria-expanded="false">Files / Manage</button>
+              <a class="btn ghost tiny-btn" href="{% url 'order_invoice' order.id %}">Invoice</a>
+            </div>
+          </td>
+        </tr>
+
+        <tr id="order-detail-{{ order.id }}" class="order-detail-row hidden">
+          <td colspan="8">
+            <div class="order-detail-box">
+              <div class="order-price-bar">
+                <span><b>{{ order.total_pages }}</b> pg{% if order.has_estimated_pages %} (est.){% endif %} · <b>{{ order.sheets_count }}</b> sh × ₹{{ order.unit_rate }} × {{ order.copies }} = <b>₹{{ order.printing_cost }}</b></span>
+                {% if order.scanning %}<span class="addon-pill">Scanning ₹{{ order.scanning_cost }}</span>{% endif %}
+                {% if order.lamination %}<span class="addon-pill">Lamination ₹{{ order.lamination_cost }}</span>{% endif %}
+                {% if order.binding %}<span class="addon-pill">Binding ₹{{ order.binding_cost }}</span>{% endif %}
+                <a class="invoice-link" href="{% url 'order_invoice' order.id %}">View printable invoice</a>
+              </div>
+              {% if order.notes %}<p class="order-notes"><b>Customer note:</b> {{ order.notes }}</p>{% endif %}
+
+              <div class="order-files-section">
+                {% if order.image_count %}
+                <form method="post" action="{% url 'convert_order_images_to_pdf' order.id %}" class="dashboard-files-form" data-order-code="{{ order.order_code }}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <div class="order-files-toolbar">
+                    <div class="order-files-title">
+                      <b>Uploaded files</b>
+                      <span class="muted small">{{ order.files.all|length }} file{% if order.files.all|length != 1 %}s{% endif %}</span>
+                    </div>
+                    <div class="order-pdf-controls">
+                      <label class="select-all-label">
+                        <input type="checkbox" class="js-order-select-all">
+                        <span>Select all images ({{ order.image_count }})</span>
+                      </label>
+                      <span class="pdf-selection-info js-order-selection-info"></span>
+                      <div class="toolbar-btn-group">
+                        <button type="submit" name="output" value="jpg" formaction="{% url 'merge_order_two_images' order.id %}" class="btn ghost small-btn js-order-merge-jpg-btn" disabled title="Select 2 images to merge into 1 single A4 JPG image (Up &amp; Down)">Up &amp; Down JPG</button>
+                        <button type="submit" name="output" value="pdf" formaction="{% url 'merge_order_two_images' order.id %}" class="btn accent small-btn js-order-merge-btn" disabled title="Select 2 images to merge into 1 single A4 PDF page (Up &amp; Down)">Up &amp; Down 1-page PDF</button>
+                        <button type="submit" class="btn primary small-btn js-order-convert-btn" disabled>Convert to PDF</button>
+                      </div>
+                    </div>
+                  </div>
+                  <input type="hidden" name="swap" value="0" class="js-order-swap-input">
+                  <div class="updown-preview-panel hidden js-order-updown-panel">
+                    <div class="updown-preview-info">
+                      <div class="eyebrow">1 SHEET PREVIEW · FRONT &amp; BACK</div>
+                      <h3>Both images on 1 single A4 paper</h3>
+                      <p class="muted small">Check the order below before merging. Top image is placed on top; bottom image is placed below on a clean white A4 sheet.</p>
+                      <div class="updown-actions">
+                        <button type="button" class="btn ghost small-btn js-order-swap-btn">↕ Swap Top / Bottom</button>
+                        <button type="submit" name="output" value="pdf" formaction="{% url 'merge_order_two_images' order.id %}" class="btn accent small-btn js-order-panel-pdf-btn">Merge as 1-page PDF</button>
+                        <button type="submit" name="output" value="jpg" formaction="{% url 'merge_order_two_images' order.id %}" class="btn ghost small-btn js-order-panel-jpg-btn">Merge as 1-page JPG</button>
+                      </div>
+                    </div>
+                    <div class="a4-mini-sheet" aria-label="Single A4 sheet preview">
+                      <div class="a4-slot">
+                        <span class="a4-slot-label">TOP (Front)</span>
+                        <img class="js-order-top-img" alt="Top front preview">
+                      </div>
+                      <div class="a4-slot">
+                        <span class="a4-slot-label">BOTTOM (Back)</span>
+                        <img class="js-order-bottom-img" alt="Bottom back preview">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="order-files-grid">
+                    {% for f in order.files.all %}
+                    {% if f.is_image %}
+                    <div class="order-file-card is-image-card">
+                      <label class="order-file-check" title="Select {{ f.original_name }}">
+                        <input type="checkbox" name="file_ids" value="{{ f.id }}" class="js-order-image-check">
+                        <span class="order-page-badge js-order-page-badge hidden"></span>
+                      </label>
+                      <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-thumb">
+                        <img src="{{ f.file.url }}" alt="{{ f.original_name }}" loading="lazy">
+                      </a>
+                      <div class="order-file-body">
+                        <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                        <div class="order-file-meta"><span class="ext-pill">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open</a></div>
+                      </div>
+                    </div>
+                    {% else %}
+                    <div class="order-file-card is-doc-card">
+                      <div class="order-file-thumb {% if f.file_ext == 'PDF' %}is-pdf-thumb{% endif %}">
+                        <span class="file-ext-badge {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span>
+                      </div>
+                      <div class="order-file-body">
+                        <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                        <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open / Print</a></div>
+                      </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                  </div>
+                </form>
+                {% else %}
+                <div class="order-files-toolbar">
+                  <div class="order-files-title"><b>Uploaded files</b></div>
+                </div>
+                <div class="order-files-grid">
+                  {% for f in order.files.all %}
+                  <div class="order-file-card is-doc-card">
+                    <div class="order-file-thumb {% if f.file_ext == 'PDF' %}is-pdf-thumb{% endif %}">
+                      <span class="file-ext-badge {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span>
+                    </div>
+                    <div class="order-file-body">
+                      <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                      <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open / Print</a></div>
+                    </div>
+                  </div>
+                  {% empty %}
+                  <span class="muted small">No files</span>
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-cell">No orders match your search or date filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "orders/partials/pagination.html" with page_obj=orders_pg.page_obj page_range=orders_pg.page_range base_query=orders_pg.base_query page_param=orders_pg.page_param size_param=orders_pg.size_param per_page=orders_pg.per_page per_page_options=orders_pg.per_page_options preserve_params=orders_pg.preserve_params %}
+</div>
+{% endblock %}

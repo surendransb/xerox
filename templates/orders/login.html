@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Owner Login · Scribnex{% endblock %}{% block content %}
+<section class="auth-card"><div class="eyebrow">SHOP OWNER PORTAL</div><h1>Welcome back</h1><p class="muted">Sign in to manage your print orders.</p>
+<form method="post">{% csrf_token %}<label>Username</label><input name="username" required autocomplete="username"><label>Password</label><input type="password" name="password" required autocomplete="current-password"><button class="btn primary full">Login to dashboard</button></form>
+<p class="small muted">Owner accounts are created by the system administrator.</p></section>{% endblock %}

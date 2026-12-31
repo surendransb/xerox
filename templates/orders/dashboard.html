@@ -1,0 +1,161 @@
+{% extends "orders/owner_base.html" %}
+{% block title %}Dashboard · {{ shop.name }}{% endblock %}
+{% block topbar_title %}Dashboard Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">ANALYTICS HOME</div>
+    <h1>Welcome back, {{ shop.name }}</h1>
+    <p class="muted">Live overview of today's revenue, last 7 days sales, and total copies printed.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'reports' %}">View reports</a>
+    <a class="btn primary" href="{% url 'orders_list' %}">Open order details</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card kpi-blue anim-rise" style="--delay:0ms">
+    <div class="kpi-icon">₹</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Today's Amount</span>
+      <b class="kpi-value js-countup" data-prefix="₹" data-decimals="2" data-target="{{ today_amount }}">₹{{ today_amount }}</b>
+      <span class="kpi-sub">{{ today_orders }} order{{ today_orders|pluralize }} today</span>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-teal anim-rise" style="--delay:70ms">
+    <div class="kpi-icon">7D</div>
+    <div class="kpi-body">
+      <span class="kpi-label">7-Day Sales Amount</span>
+      <b class="kpi-value js-countup" data-prefix="₹" data-decimals="2" data-target="{{ week_amount }}">₹{{ week_amount }}</b>
+      <span class="kpi-sub">{{ week_orders }} order{{ week_orders|pluralize }} in 7 days</span>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-indigo anim-rise" style="--delay:140ms">
+    <div class="kpi-icon">#</div>
+    <div class="kpi-body">
+      <span class="kpi-label">7-Day Sales Count</span>
+      <b class="kpi-value js-countup" data-prefix="" data-decimals="0" data-target="{{ week_orders }}">{{ week_orders }}</b>
+      <span class="kpi-sub">All-time: {{ total_orders_all }} orders</span>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-amber anim-rise" style="--delay:210ms">
+    <div class="kpi-icon">⧉</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Total Copies</span>
+      <b class="kpi-value js-countup" data-prefix="" data-decimals="0" data-target="{{ total_copies_all }}">{{ total_copies_all }}</b>
+      <span class="kpi-sub">{{ week_copies }} copies in last 7 days</span>
+    </div>
+  </div>
+</section>
+
+<section class="status-strip">
+  <a class="status-mini-card" href="{% url 'orders_list' %}?status=NEW">
+    <span>New orders</span>
+    <b class="js-countup" data-decimals="0" data-target="{{ counts.NEW }}">{{ counts.NEW }}</b>
+  </a>
+  <a class="status-mini-card" href="{% url 'orders_list' %}?status=IN_PROGRESS">
+    <span>In progress</span>
+    <b class="js-countup" data-decimals="0" data-target="{{ counts.IN_PROGRESS }}">{{ counts.IN_PROGRESS }}</b>
+  </a>
+  <a class="status-mini-card" href="{% url 'orders_list' %}?status=READY">
+    <span>Ready</span>
+    <b class="js-countup" data-decimals="0" data-target="{{ counts.READY }}">{{ counts.READY }}</b>
+  </a>
+  <a class="status-mini-card" href="{% url 'orders_list' %}?status=COMPLETED">
+    <span>Completed</span>
+    <b class="js-countup" data-decimals="0" data-target="{{ counts.COMPLETED }}">{{ counts.COMPLETED }}</b>
+  </a>
+</section>
+
+<section class="charts-grid">
+  <div class="panel chart-card anim-rise" style="--delay:160ms">
+    <div class="chart-head">
+      <div>
+        <h2>7-Day Sales Amount &amp; Orders</h2>
+        <p class="muted small">Daily revenue (₹) and order count for the past week</p>
+      </div>
+      <span class="chart-badge">₹{{ week_amount }}</span>
+    </div>
+    <div class="svg-chart-wrap" id="salesBarChart"></div>
+  </div>
+
+  <div class="panel chart-card anim-rise" style="--delay:220ms">
+    <div class="chart-head">
+      <div>
+        <h2>Order Status Mix</h2>
+        <p class="muted small">Current breakdown across all orders</p>
+      </div>
+      <span class="chart-badge">{{ total_orders_all }} total</span>
+    </div>
+    <div class="donut-wrap" id="statusDonutChart"></div>
+  </div>
+</section>
+
+<section class="charts-grid charts-grid-bottom">
+  <div class="panel chart-card anim-rise" style="--delay:260ms">
+    <div class="chart-head">
+      <div>
+        <h2>7-Day Total Copies Trend</h2>
+        <p class="muted small">Daily copies requested over the last 7 days</p>
+      </div>
+      <span class="chart-badge">{{ week_copies }} copies</span>
+    </div>
+    <div class="svg-chart-wrap" id="copiesLineChart"></div>
+  </div>
+
+  <div class="panel qr-panel-compact anim-rise" style="--delay:300ms">
+    <div>
+      <div class="eyebrow">COUNTER QR</div>
+      <h2>{{ shop.qr_name|default:"Customer QR code" }}</h2>
+      <p class="muted small">Customers scan this QR to upload documents &amp; view prices.</p>
+      <p class="small qr-url-text">{{ customer_url }}</p>
+      <a class="btn primary small-btn" href="{% url 'shop_qr' %}" download="shop-qr-{{ shop.shop_code }}.png">Download QR code</a>
+    </div>
+    <img class="qr" src="{% url 'shop_qr' %}" alt="{{ shop.qr_name|default:shop.name }} QR code">
+  </div>
+</section>
+
+<div class="section-head">
+  <h2>Recent orders</h2>
+  <a class="btn ghost small-btn" href="{% url 'orders_list' %}">View all orders →</a>
+</div>
+<div class="panel table-panel js-ajax-table-panel" id="recentOrdersPanel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Format</th>
+          <th>Copies</th>
+          <th>Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in recent_orders %}
+        <tr>
+          <td><span class="order-code">#{{ order.order_code }}</span></td>
+          <td class="muted small">{{ order.created_at|date:"d M, h:i A" }}</td>
+          <td><b>{{ order.customer_name }}</b><div class="muted small">{{ order.customer_phone }}</div></td>
+          <td>{{ order.paper_size }} · {% if order.paper_size == "A3" %}A3{% else %}{{ order.get_print_type_display }}{% endif %}</td>
+          <td>{{ order.copies }}</td>
+          <td><b class="money-text">₹{{ order.total_amount }}</b></td>
+          <td><span class="status status-{{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-cell">No orders yet. Share your QR code with customers to receive your first order.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "orders/partials/pagination.html" with page_obj=recent_pg.page_obj page_range=recent_pg.page_range base_query=recent_pg.base_query page_param=recent_pg.page_param size_param=recent_pg.size_param per_page=recent_pg.per_page per_page_options=recent_pg.per_page_options preserve_params=recent_pg.preserve_params %}
+</div>
+
+{{ dashboard_payload|json_script:"dashboardChartData" }}
+{% endblock %}

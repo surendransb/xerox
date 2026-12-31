@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block title %}Invoice #{{ order.order_code }} · {{ shop.name }}{% endblock %}{% block content %}
+<section class="success-card invoice-card">
+  <div class="eyebrow">CUSTOMER INVOICE</div>
+  <h1>{{ shop.name }}</h1>
+  <p class="muted small">Shop ID: {{ shop.shop_code }}{% if shop.phone %} · {{ shop.phone }}{% endif %}</p>
+  <div class="collection-code">{{ order.order_code }}</div>
+
+  <div class="receipt">
+    <div><span>Date</span><b>{{ order.created_at|date:"d M Y, h:i A" }}</b></div>
+    <div><span>Status</span><b>{{ order.get_status_display }}</b></div>
+    <div><span>Customer</span><b>{{ order.customer_name }}</b></div>
+    <div><span>Mobile</span><b>{{ order.customer_phone }}</b></div>
+    <div><span>Payment</span><b>{{ order.get_payment_method_display }}</b></div>
+    <div><span>Format</span><b>{{ order.paper_size }} · {% if order.paper_size == "A3" %}A3 Printing{% else %}{{ order.get_print_type_display }}{% endif %} · {{ order.get_sides_display }}</b></div>
+    <div><span>Pages / Sheets</span><b>{{ order.total_pages }} pg / {{ order.sheets_count }} sh per copy</b></div>
+    <div><span>Copies</span><b>{{ order.copies }}</b></div>
+    <div><span>Files</span><b>{{ order.files.all|length }} file{{ order.files.all|length|pluralize }}</b></div>
+  </div>
+
+  <div class="invoice-breakdown">
+    <div class="invoice-line">
+      <span>Printing ({{ order.sheets_count }} × ₹{{ order.unit_rate }} × {{ order.copies }})</span>
+      <b>₹{{ order.printing_cost }}</b>
+    </div>
+    {% if order.scanning %}
+    <div class="invoice-line"><span>Scanning ({{ order.total_pages }} page{{ order.total_pages|pluralize }})</span><b>₹{{ order.scanning_cost }}</b></div>
+    {% endif %}
+    {% if order.lamination %}
+    <div class="invoice-line"><span>Lamination ({{ order.copies }} cop{{ order.copies|pluralize:"y,ies" }})</span><b>₹{{ order.lamination_cost }}</b></div>
+    {% endif %}
+    {% if order.binding %}
+    <div class="invoice-line"><span>Binding ({{ order.copies }} cop{{ order.copies|pluralize:"y,ies" }})</span><b>₹{{ order.binding_cost }}</b></div>
+    {% endif %}
+    <div class="invoice-total-row">
+      <span>Total amount</span>
+      <b>₹{{ order.total_amount }}</b>
+    </div>
+  </div>
+
+  {% if order.notes %}<p class="order-notes left"><b>Note:</b> {{ order.notes }}</p>{% endif %}
+  {% if order.has_estimated_pages %}<p class="muted small">Includes estimated page count for non-PDF document(s).</p>{% endif %}
+
+  <div class="invoice-actions no-print">
+    <a class="btn ghost" href="{% url 'dashboard' %}">Back to dashboard</a>
+    <button type="button" class="btn primary" onclick="window.print()">Print invoice</button>
+  </div>
+</section>{% endblock %}
