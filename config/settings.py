@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'storages',
     'orders',
 ]
 
@@ -120,6 +121,7 @@ LOGOUT_REDIRECT_URL = "owner_login"
 # Upload limits; also validate file type in the application.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+FILE_RETENTION_DAYS = int(os.environ.get("FILE_RETENTION_DAYS", "7"))
 
 # Production HTTPS & Cookie Security (active automatically when DEBUG=False)
 if not DEBUG:
@@ -133,3 +135,34 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
+# Backblaze B2 Storage Configuration (required; no local media fallback)
+from botocore.config import Config
+
+AWS_ACCESS_KEY_ID = os.environ.get("B2_APPLICATION_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.environ.get("B2_APPLICATION_KEY")
+AWS_STORAGE_BUCKET_NAME = os.environ.get("B2_BUCKET_NAME")
+AWS_S3_ENDPOINT_URL = os.environ.get("B2_ENDPOINT_URL")
+AWS_S3_REGION_NAME = os.environ.get("B2_REGION", "us-east-005")
+
+if not all([AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_STORAGE_BUCKET_NAME, AWS_S3_ENDPOINT_URL]):
+    raise ImproperlyConfigured(
+        "B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, and B2_ENDPOINT_URL must be set in .env."
+    )
+AWS_S3_SIGNATURE_VERSION = "s3v4"
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = True
+AWS_QUERYSTRING_EXPIRE = 300
+AWS_S3_FILE_OVERWRITE = False
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "addressing_style": "path",
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}

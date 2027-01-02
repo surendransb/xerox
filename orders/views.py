@@ -1,15 +1,16 @@
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-import io, math, secrets, string
+import io, math, mimetypes, secrets, string
 import qrcode
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -250,16 +251,29 @@ def _build_last_7_days_analytics(shop):
         "counts": counts,
     }
 
+def _client_ip(request):
+    xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "unknown")
+
 def owner_login(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
+        lock_key = f"login_fail:{_client_ip(request)}:{username.lower()}"
+        attempts = cache.get(lock_key, 0)
+        if attempts >= 8:
+            messages.error(request, "Too many failed login attempts. Please wait 5 minutes and try again.")
+            return render(request, "orders/login.html", status=429)
         user = authenticate(request, username=username, password=password)
         if user:
+            cache.delete(lock_key)
             login(request, user)
             return redirect("dashboard")
+        cache.set(lock_key, attempts + 1, timeout=300)
         messages.error(request, "Invalid username or password.")
     return render(request, "orders/login.html")
 
@@ -631,6 +645,24 @@ def merge_order_two_images(request, order_id):
     return _safe_redirect_back(request, "orders_list")
 
 @login_required
+def download_order_file(request, file_id):
+    shop = get_object_or_404(Shop, owner=request.user)
+    order_file = get_object_or_404(OrderFile.objects.select_related("order"), id=file_id, order__shop=shop)
+    try:
+        fh = order_file.file.open("rb")
+    except OSError:
+        raise Http404("File not found")
+    content_type, _ = mimetypes.guess_type(order_file.original_name or order_file.file.name)
+    inline_types = {"application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"}
+    as_attachment = content_type not in inline_types
+    response = FileResponse(fh, as_attachment=as_attachment, filename=order_file.original_name)
+    if content_type:
+        response["Content-Type"] = content_type
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+@login_required
 def order_invoice(request, order_id):
     shop = get_object_or_404(Shop, owner=request.user)
     order = get_object_or_404(PrintOrder.objects.prefetch_related("files"), id=order_id, shop=shop)
@@ -684,3 +716,34 @@ def shop_settings(request):
         messages.success(request, "Shop details and prices saved.")
         return redirect("dashboard")
     return render(request, "orders/settings.html", {"shop": shop, "active_nav": "settings"})
+
+
+# Auto-run simple "hello world" background task every 10 minutes
+import os
+import sys
+import threading
+import time
+
+_HELLO_WORLD_STARTED = False
+
+
+def _hello_world_loop():
+    while True:
+        print("hello world", flush=True)
+        time.sleep(600)  # 10 minutes
+
+
+def _start_hello_world_scheduler():
+    global _HELLO_WORLD_STARTED
+    if _HELLO_WORLD_STARTED:
+        return
+    skip_cmds = {"makemigrations", "migrate", "check", "collectstatic", "shell", "createsuperuser", "test"}
+    if any(cmd in sys.argv for cmd in skip_cmds):
+        return
+    if "runserver" in sys.argv and "--noreload" not in sys.argv and os.environ.get("RUN_MAIN") != "true":
+        return
+    _HELLO_WORLD_STARTED = True
+    threading.Thread(target=_hello_world_loop, daemon=True).start()
+
+
+_start_hello_world_scheduler()

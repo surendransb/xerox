@@ -15,4 +15,5 @@ urlpatterns = [
     path("orders/<int:order_id>/convert-pdf/", views.convert_order_images_to_pdf, name="convert_order_images_to_pdf"),
     path("orders/<int:order_id>/merge-two-images/", views.merge_order_two_images, name="merge_order_two_images"),
     path("orders/<int:order_id>/invoice/", views.order_invoice, name="order_invoice"),
+    path("files/<int:file_id>/", views.download_order_file, name="download_order_file"),
 ]

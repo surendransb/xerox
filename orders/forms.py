@@ -1,7 +1,10 @@
 from django import forms
+from PIL import Image, UnidentifiedImageError
 from .models import PrintOrder
 
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".docx", ".xlsx", ".pptx", ".txt"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx"}
 
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True
@@ -45,6 +48,30 @@ class CustomerOrderForm(forms.Form):
             ext = "." + f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
             if ext not in ALLOWED_EXTENSIONS:
                 raise forms.ValidationError(f"{f.name}: file type not supported.")
+            if f.size <= 0:
+                raise forms.ValidationError(f"{f.name}: file is empty.")
             if f.size > 15 * 1024 * 1024:
                 raise forms.ValidationError(f"{f.name}: maximum file size is 15 MB.")
+            try:
+                pos = f.tell() if hasattr(f, "tell") else None
+                if hasattr(f, "seek"):
+                    f.seek(0)
+                if ext == ".pdf":
+                    head = f.read(1024)
+                    if b"%PDF-" not in head:
+                        raise forms.ValidationError(f"{f.name}: invalid PDF file.")
+                elif ext in IMAGE_EXTENSIONS:
+                    with Image.open(f) as img:
+                        img.verify()
+                elif ext in OFFICE_EXTENSIONS:
+                    head = f.read(4)
+                    if not head.startswith(b"PK"):
+                        raise forms.ValidationError(f"{f.name}: invalid document file.")
+            except forms.ValidationError:
+                raise
+            except (UnidentifiedImageError, OSError, ValueError):
+                raise forms.ValidationError(f"{f.name}: corrupted or invalid file.")
+            finally:
+                if hasattr(f, "seek"):
+                    f.seek(pos if pos is not None else 0)
         return uploaded

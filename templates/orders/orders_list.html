@@ -181,12 +181,12 @@
                         <input type="checkbox" name="file_ids" value="{{ f.id }}" class="js-order-image-check">
                         <span class="order-page-badge js-order-page-badge hidden"></span>
                       </label>
-                      <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-thumb">
-                        <img src="{{ f.file.url }}" alt="{{ f.original_name }}" loading="lazy">
+                      <a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener" class="order-file-thumb">
+                        <img src="{% url 'download_order_file' f.id %}" alt="{{ f.original_name }}" loading="lazy">
                       </a>
                       <div class="order-file-body">
-                        <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
-                        <div class="order-file-meta"><span class="ext-pill">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open</a></div>
+                        <a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                        <div class="order-file-meta"><span class="ext-pill">{{ f.file_ext }}</span><a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener">Open</a></div>
                       </div>
                     </div>
                     {% else %}
@@ -195,8 +195,8 @@
                         <span class="file-ext-badge {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span>
                       </div>
                       <div class="order-file-body">
-                        <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
-                        <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open / Print</a></div>
+                        <a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                        <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener">Open / Print</a></div>
                       </div>
                     </div>
                     {% endif %}
@@ -214,8 +214,8 @@
                       <span class="file-ext-badge {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span>
                     </div>
                     <div class="order-file-body">
-                      <a href="{{ f.file.url }}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
-                      <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{{ f.file.url }}" target="_blank" rel="noopener">Open / Print</a></div>
+                      <a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener" class="order-file-name" title="{{ f.original_name }}">{{ f.original_name }}</a>
+                      <div class="order-file-meta"><span class="ext-pill {% if f.file_ext == 'PDF' %}is-pdf{% endif %}">{{ f.file_ext }}</span><a href="{% url 'download_order_file' f.id %}" target="_blank" rel="noopener">Open / Print</a></div>
                     </div>
                   </div>
                   {% empty %}
